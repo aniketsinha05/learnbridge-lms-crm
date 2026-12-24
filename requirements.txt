@@ -1,0 +1,24 @@
+# API
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic[email]
+
+# Database
+sqlalchemy
+pymysql
+cryptography
+
+# Auth and config
+pyjwt
+bcrypt
+python-dotenv
+
+# Data pipeline and exports
+pandas
+openpyxl
+faker
+
+# Testing
+pytest
+httpx

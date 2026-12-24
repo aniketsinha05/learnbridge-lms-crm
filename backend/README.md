@@ -1,18 +1,22 @@
 # Backend
 
-FastAPI (to be built), SQLAlchemy 2, Alembic, MySQL through PyMySQL.
+FastAPI, SQLAlchemy 2, Alembic, MySQL through PyMySQL. API docs: http://localhost:8000/docs
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `app/config.py` | Reads the root `.env` and builds `DATABASE_URL` |
-| `app/database.py` | `Base`, `engine`, `SessionLocal`, `get_db()` |
-| `app/models.py` | All table definitions |
-| `alembic/versions/0001_create_initial_tables.py` | First migration |
+| `app/main.py` | FastAPI app, CORS, routers, `/health` |
+| `app/config.py`, `app/database.py` | Reads `.env`; engine and sessions |
+| `app/models.py`, `app/schemas.py` | Tables; request and response shapes |
+| `app/security.py` | Password hashing, JWT (8 hours), role checks |
+| `app/routers/auth.py` | Login, current user, add user |
+| `app/routers/crm.py` | Leads, conversion, follow-ups |
+| `app/routers/lms.py` | Courses, enrolments, progress, scores, feedback |
+| `app/routers/manage.py` | List and edit users, edit courses, assign mentors |
+| `app/routers/files.py` | CSV uploads and Excel report |
+| `app/routers/stats.py` | Dashboard figures |
 | `etl/load.py` | Cleans the CSVs and loads MySQL |
-
-There is no `app/main.py` yet.
 
 ## Environment (`.env` in the project root)
 
@@ -23,56 +27,43 @@ DB_USER=root
 DB_PASSWORD=
 DB_NAME=learnbridge
 DEMO_PASSWORD=
+JWT_SECRET=          # 32+ characters
 ```
 
-Add `DEMO_PASSWORD=` to `.env.example` too. The API will also need a `JWT_SECRET`.
+## Routes
+
+| Access | Routes |
+| --- | --- |
+| Public | `POST /auth/login`, `GET /health` |
+| Any signed-in user | `GET /auth/me`, `GET /courses` |
+| Admin, mentor | `GET, POST /leads`; `GET, PATCH /leads/{id}`; `GET, POST /followups`; `PATCH /followups/{id}`; `GET /courses/{id}/enrolments`; `GET /users`; `GET /students/{id}/progress`; `GET /students/{id}/scores`; `GET /feedback`; `GET /exports/report`; `GET /stats` |
+| Admin | `POST /leads/{id}/convert`; `POST /users`; `PATCH /users/{id}`; `POST /courses`; `PATCH /courses/{id}`; `POST /enrolments`; `PATCH /enrolments/{id}/mentor`; `POST /uploads/leads`; `POST /uploads/feedback` |
+| Student | `GET /me/progress`, `GET /me/scores`, `POST /feedback` |
+
+Mentors see only their own students, enrolments and feedback. Leads, follow-ups, the report and dashboard figures cover everyone.
 
 ## Tables
 
-| Table | Key points |
-| --- | --- |
-| `users` | roles admin, mentor, student; bcrypt `password_hash`; `oulad_student_id` |
-| `courses` | unique on module + presentation |
-| `enrolments` | user + course, `final_result`, registration days |
-| `assessments`, `assessment_results` | due day, weight, score |
-| `activity_summary` | total clicks and active days per enrolment and activity type |
-| `leads` | `converted`, `converted_user_id` (synthetic link) |
-| `followups` | lead, mentor, note, due date, status |
-| `feedback` | enrolment, rating, comment |
+`users` (with `is_active`), `courses`, `enrolments` (with `mentor_id`), `assessments`, `assessment_results`, `activity_summary`, `leads` (with `status`), `followups`, `feedback`. Course dates are day numbers relative to the course start.
 
-Course dates are day numbers relative to the course start.
+Lead status: `new`, `contacted`, `qualified`, `lost`, `converted` (set only by converting).
+
+## Uploads
+
+- Leads: Kaggle column names; only `Lead Number` is required.
+- Feedback: `enrolment_id,rating,comment`.
+- UTF-8, 5 MB maximum. Rejected rows are returned with line number and reason.
 
 ## Commands (from `backend/`)
 
 ```powershell
-alembic upgrade head                              # apply migrations
-alembic current                                   # show version
+uvicorn app.main:app --reload
+alembic upgrade head
+alembic current                                   # should show 0002 (head)
 alembic revision --autogenerate -m "what changed" # after editing models.py
 python -m etl.load                                # WARNING: empties all tables, then reloads
 ```
 
-## Loaded on 25 December 2026
-
-users 28,796 · courses 22 · enrolments 32,593 · assessments 206 · assessment_results 173,912 · activity_summary 240,357 · leads 9,240 · followups 500 · feedback 3,000
+New packages go in the root `requirements.txt`. There are no pytest tests yet.
 
 Demo logins: `admin@example.com`, `mentor1@example.com` to `mentor10@example.com`, `student<oulad id>@example.com`. All use `DEMO_PASSWORD`.
-
-## Done
-
-- Requirements installed, `.gitignore` in place
-- Models and Alembic migration applied
-- Data pipeline: missing and duplicate keys rejected, `Select` treated as missing, click log summarised
-
-## Remaining
-
-- [ ] `app/main.py` with FastAPI and CORS
-- [ ] `POST /auth/login` (JWT), `GET /auth/me`, role checks on every route
-- [ ] Leads: list, filter, add, update, convert to student
-- [ ] Follow-ups: list, add, mark done (mentor, admin)
-- [ ] Courses and enrolments; student progress (students see only their own)
-- [ ] Feedback: submit and list
-- [ ] CSV upload with a report of rejected rows, including free-text feedback cleaning
-- [ ] Excel export (openpyxl)
-- [ ] pytest for login, roles and upload validation
-
-New packages go in the root `requirements.txt`. Run the API later with `uvicorn app.main:app --reload`.

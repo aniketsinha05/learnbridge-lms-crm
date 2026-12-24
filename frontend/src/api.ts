@@ -37,3 +37,15 @@ export async function login(email: string, password: string) {
   sessionStorage.setItem('role', data.role)
   return data.role
 }
+export async function downloadReport() {
+  const res = await fetch(BASE + '/exports/report', {
+    headers: { Authorization: `Bearer ${sessionStorage.getItem('token')}` },
+  })
+  if (!res.ok) throw new Error(`Download failed (${res.status})`)
+  const url = URL.createObjectURL(await res.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'learnbridge_report.xlsx'
+  link.click()
+  URL.revokeObjectURL(url)
+}

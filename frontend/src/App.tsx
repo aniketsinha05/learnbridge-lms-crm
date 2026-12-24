@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { SyntheticEvent } from 'react'
 import { api, login } from './api'
 import type { Lead, Progress, Role } from './api'
+import Reports from './Reports'
 
 function Login({ onLogin }: { onLogin: (role: Role) => void }) {
   const [email, setEmail] = useState('')
@@ -103,7 +104,12 @@ export default function App() {
   return (
     <main>
       <button onClick={() => { sessionStorage.clear(); setRole(null) }}>Log out</button>
-      {role === 'student' ? <MyProgress /> : <Leads />}
+      {role === 'student' ? <MyProgress /> : (
+        <>
+          <Reports role={role} />
+          <Leads />
+        </>
+      )}
     </main>
   )
 }

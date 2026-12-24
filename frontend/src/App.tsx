@@ -1,115 +1,71 @@
 import { useEffect, useState } from 'react'
 import type { SyntheticEvent } from 'react'
-import { api, login } from './api'
-import type { Lead, Progress, Role } from './api'
+import { login } from './api'
+import type { Role } from './api'
+import { useFetch } from './hooks'
+import Dashboard from './pages/Dashboard'
+import Leads from './pages/Leads'
+import MyCourses from './pages/MyCourses'
 import Reports from './Reports'
+import { Courses, FeedbackList, Followups, Students, Users } from './pages/lists'
 
-function Login({ onLogin }: { onLogin: (role: Role) => void }) {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+function Login({ onLogin }: { onLogin: (r: Role) => void }) {
   const [error, setError] = useState('')
-
-  async function submit(e: SyntheticEvent) {
+  async function submit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault()
-    try {
-      onLogin(await login(email, password))
-    } catch (err) {
-      setError((err as Error).message)
-    }
+    const d = new FormData(e.currentTarget)
+    try { onLogin(await login(String(d.get('email')), String(d.get('password')))) }
+    catch (err) { setError((err as Error).message) }
   }
-
   return (
-    <form onSubmit={submit}>
-      <h1>LearnBridge</h1>
-      <input type="email" placeholder="Email" value={email}
-        onChange={e => setEmail(e.target.value)} required />
-      <input type="password" placeholder="Password" value={password}
-        onChange={e => setPassword(e.target.value)} required />
-      <button>Log in</button>
-      <p role="alert">{error}</p>
+    <form className="card login" onSubmit={submit}>
+      <h1>🎓 LearnBridge</h1>
+      <input name="email" type="email" placeholder="Email" required />
+      <input name="password" type="password" placeholder="Password" required />
+      <button className="primary">Log in</button>
+      <p className="error" role="alert">{error}</p>
     </form>
   )
 }
 
-function Leads() {
-  const [leads, setLeads] = useState<Lead[]>([])
-  const [page, setPage] = useState(0)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    api<Lead[]>(`/leads?limit=50&offset=${page * 50}`)
-      .then(setLeads)
-      .catch((err: Error) => setError(err.message))
-  }, [page])
-
-  return (
-    <>
-      <h2>Leads</h2>
-      <p role="alert">{error}</p>
-      <table>
-        <thead>
-          <tr><th>ID</th><th>Source</th><th>City</th><th>Occupation</th><th>Converted</th></tr>
-        </thead>
-        <tbody>
-          {leads.map(l => (
-            <tr key={l.lead_id}>
-              <td>{l.lead_id}</td><td>{l.lead_source}</td><td>{l.city}</td>
-              <td>{l.occupation}</td><td>{l.converted ? 'Yes' : 'No'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <button disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
-      <button disabled={leads.length < 50} onClick={() => setPage(page + 1)}>Next</button>
-    </>
-  )
+const NAV: Record<Role, [string, string[]][]> = {
+  admin: [['', ['Dashboard']], ['CRM', ['Leads', 'Follow-ups']], ['LMS', ['Courses', 'Students', 'Feedback']], ['Admin', ['Users', 'Reports']]],
+  mentor: [['', ['Dashboard']], ['CRM', ['Leads', 'Follow-ups']], ['LMS', ['Courses', 'Students', 'Feedback']], ['', ['Reports']]],
+  student: [['LMS', ['My courses']]],
 }
 
-function MyProgress() {
-  const [rows, setRows] = useState<Progress[]>([])
-  const [error, setError] = useState('')
-
+function Shell({ role, logout }: { role: Role; logout: () => void }) {
+  const [hash, setHash] = useState(location.hash)
   useEffect(() => {
-    api<Progress[]>('/me/progress')
-      .then(setRows)
-      .catch((err: Error) => setError(err.message))
+    const change = () => setHash(location.hash)
+    addEventListener('hashchange', change)
+    return () => removeEventListener('hashchange', change)
   }, [])
-
+  const name = useFetch<{ full_name: string }>('/auth/me').data?.full_name ?? ''
+  const allowed = NAV[role].flatMap(([, p]) => p)
+  const page = allowed.find(p => `#${p.replace(' ', '-')}` === hash) ?? allowed[0]
+  const views: Record<string, React.ReactNode> = {
+    Dashboard: <Dashboard name={name} />, Leads: <Leads admin={role === 'admin'} />, 'Follow-ups': <Followups />,
+    Courses: <Courses />, Students: <Students />, Feedback: <FeedbackList />, Users: <Users />,
+    Reports: <Reports role={role} />, 'My courses': <MyCourses />,
+  }
   return (
-    <>
-      <h2>My courses</h2>
-      <p role="alert">{error}</p>
-      <table>
-        <thead>
-          <tr><th>Course</th><th>Result</th><th>Average score</th><th>Clicks</th></tr>
-        </thead>
-        <tbody>
-          {rows.map(r => (
-            <tr key={r.enrolment_id}>
-              <td>{r.course}</td><td>{r.final_result}</td>
-              <td>{r.average_score}</td><td>{r.total_clicks}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
+    <div className="app">
+      <aside>
+        <h2>🎓 LearnBridge</h2>
+        {NAV[role].map(([group, pages], i) => <nav key={i}><small>{group}</small>
+          {pages.map(p => <a key={p} className={p === page ? 'on' : ''} href={`#${p.replace(' ', '-')}`}>{p}</a>)}</nav>)}
+      </aside>
+      <div className="body">
+        <header><span><b>{name}</b> · {role}</span><button onClick={logout}>Log out</button></header>
+        <main>{views[page]}</main>
+      </div>
+    </div>
   )
 }
 
 export default function App() {
   const [role, setRole] = useState(sessionStorage.getItem('role') as Role | null)
-
   if (!role) return <Login onLogin={setRole} />
-
-  return (
-    <main>
-      <button onClick={() => { sessionStorage.clear(); setRole(null) }}>Log out</button>
-      {role === 'student' ? <MyProgress /> : (
-        <>
-          <Reports role={role} />
-          <Leads />
-        </>
-      )}
-    </main>
-  )
+  return <Shell role={role} logout={() => { sessionStorage.clear(); location.hash = ''; setRole(null) }} />
 }

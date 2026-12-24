@@ -49,3 +49,6 @@ export async function downloadReport() {
   link.click()
   URL.revokeObjectURL(url)
 }
+
+export const send = <T = unknown>(path: string, method: string, data: unknown) =>
+  api<T>(path, { method, body: JSON.stringify(data) })

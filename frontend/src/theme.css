@@ -1,0 +1,21 @@
+:root{--side:#15163a;--brand:#5b3fe0;--bg:#f4f5fc;--card:#fff;--line:#e6e8f4;--text:#14163a;--muted:#646a8c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,sans-serif}
+.app{display:flex;min-height:100vh}
+aside{width:220px;background:var(--side);color:#cfd1ee;padding:20px 12px;flex:none}
+aside h2{color:#fff;margin:0 8px 16px}aside small{display:block;margin:16px 8px 4px;opacity:.6}
+aside a{display:block;padding:10px 12px;border-radius:8px;color:inherit;text-decoration:none}
+aside a.on{background:var(--brand);color:#fff}
+.body{flex:1;min-width:0}header{display:flex;justify-content:flex-end;gap:12px;align-items:center;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+main{padding:24px}h1{margin:0 0 16px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}
+.grid .card{margin:0}.stat b{display:block;font-size:28px}.stat,.muted{color:var(--muted)}.stat b{color:var(--text)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+input,select,button{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}
+button{cursor:pointer}button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.badge{padding:3px 10px;border-radius:6px;background:#e5edff;color:#2455c3}
+.contacted,.pending{background:#fff0d9;color:#a45a00}.qualified,.converted,.done{background:#dcf6e8;color:#12784a}.lost{background:#ffe3e5;color:#b4232f}
+.bar{height:8px;border-radius:4px;background:var(--line)}.bar i{display:block;height:100%;border-radius:4px;background:var(--brand)}
+.error{color:#b4232f}.login{max-width:340px;margin:12vh auto}.login input,.login button{width:100%;margin-bottom:10px}
+@media(max-width:720px){.app{display:block}aside{width:auto}aside a{display:inline-block}aside small{display:none}}

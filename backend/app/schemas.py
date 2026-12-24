@@ -13,6 +13,7 @@ class UserOut(Out):
     full_name: str
     email: str
     role: str
+    is_active: bool
 
 
 class NewUser(BaseModel):
@@ -25,7 +26,15 @@ class UserIn(NewUser):
     role: Literal["admin", "mentor", "student"]
 
 
+class UserUpdate(BaseModel):
+    full_name: str = Field(None, min_length=2, max_length=120)
+    email: EmailStr = None
+    password: str = Field(None, min_length=8, max_length=72)
+    is_active: bool = None
+
+
 class LeadIn(BaseModel):
+    status: Literal["new", "contacted", "qualified", "lost"] = "new"
     lead_origin: Optional[str] = Field(None, max_length=60)
     lead_source: Optional[str] = Field(None, max_length=60)
     country: Optional[str] = Field(None, max_length=60)
@@ -38,6 +47,7 @@ class LeadIn(BaseModel):
 
 class LeadOut(LeadIn, Out):
     lead_id: int
+    status: str
     converted: int
     total_visits: Optional[int]
     time_on_website: Optional[int]
@@ -82,7 +92,21 @@ class EnrolmentIn(BaseModel):
     course_id: int
 
 
+class MentorIn(BaseModel):
+    mentor_id: Optional[int]
+
+
+class Score(Out):
+    assessment_id: int
+    course: str
+    assessment_type: Optional[str]
+    weight: Optional[float]
+    submitted_day: Optional[int]
+    score: Optional[float]
+
+
 class EnrolmentOut(Out):
+    mentor_id: Optional[int]
     enrolment_id: int
     user_id: int
     course_id: int

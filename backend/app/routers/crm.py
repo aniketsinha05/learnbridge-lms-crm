@@ -23,6 +23,7 @@ def find(db, model, key, **options):
 @router.get("/leads", response_model=list[s.LeadOut],
             dependencies=[Depends(staff)], tags=["leads"])
 def list_leads(converted: Optional[bool] = None, source: Optional[str] = None,
+               status: Optional[str] = None,
                limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
                db: Session = Depends(get_db)):
     query = select(m.Lead).order_by(m.Lead.lead_id.desc())
@@ -30,6 +31,8 @@ def list_leads(converted: Optional[bool] = None, source: Optional[str] = None,
         query = query.where(m.Lead.converted == int(converted))
     if source:
         query = query.where(m.Lead.lead_source == source)
+    if status:
+        query = query.where(m.Lead.status == status)
     return db.scalars(query.limit(limit).offset(offset)).all()
 
 
@@ -52,6 +55,8 @@ def add_lead(data: s.LeadIn, db: Session = Depends(get_db)):
               dependencies=[Depends(staff)], tags=["leads"])
 def update_lead(lead_id: int, data: s.LeadIn, db: Session = Depends(get_db)):
     lead = find(db, m.Lead, lead_id)
+    if lead.converted and "status" in data.model_fields_set:
+        raise HTTPException(409, "A converted lead's status cannot change")
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(lead, field, value)
     db.commit()
@@ -68,6 +73,7 @@ def convert_lead(lead_id: int, data: s.ConvertIn, db: Session = Depends(get_db))
     user = make_user(db, data, "student")
     enrolment = m.Enrolment(user_id=user.user_id, course_id=data.course_id)
     lead.converted, lead.converted_user_id = 1, user.user_id
+    lead.status = "converted"
     db.add(enrolment)
     db.commit()
     return enrolment

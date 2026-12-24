@@ -39,7 +39,7 @@ def current_user(token: str = Depends(oauth2), db: Session = Depends(get_db)) ->
     except (jwt.PyJWTError, KeyError, ValueError):
         raise error
     user = db.get(m.User, user_id)
-    if not user:
+    if not user or not user.is_active:
         raise error
     return user
 

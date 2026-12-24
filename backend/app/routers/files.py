@@ -79,6 +79,7 @@ def upload_leads(file: UploadFile, db: Session = Depends(get_db)):
             converted = row.get("Converted", "").strip() or "0"
             lead = dict(lead_number=number, prospect_id=prospect,
                         converted=whole(converted, "Converted", 0, 1))
+            lead["status"] = "converted" if lead["converted"] else "new"
             for header, column in LEAD_TEXT.items():
                 value = row.get(header, "").strip()
                 if value.lower() in ("", "select"):

@@ -17,6 +17,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(100))
     role: Mapped[str] = mapped_column(Enum("admin", "mentor", "student", name="user_role"))
     oulad_student_id: Mapped[Optional[int]] = mapped_column(unique=True)
+    is_active: Mapped[bool] = mapped_column(server_default=text("1"))
 
 
 class Course(Base):
@@ -34,6 +35,7 @@ class Enrolment(Base):
     enrolment_id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id"))
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.course_id"))
+    mentor_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.user_id"))
     region: Mapped[Optional[str]] = mapped_column(String(60))
     highest_education: Mapped[Optional[str]] = mapped_column(String(60))
     age_band: Mapped[Optional[str]] = mapped_column(String(10))
@@ -80,6 +82,7 @@ class Lead(Base):
     lead_origin: Mapped[Optional[str]] = mapped_column(String(60))
     lead_source: Mapped[Optional[str]] = mapped_column(String(60))
     converted: Mapped[int] = mapped_column(SmallInteger, server_default=text("0"))
+    status: Mapped[str] = mapped_column(String(20), server_default="new")
     total_visits: Mapped[Optional[int]]
     time_on_website: Mapped[Optional[int]]
     page_views_visit: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 2))

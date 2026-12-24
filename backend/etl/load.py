@@ -10,7 +10,7 @@ from pathlib import Path
 import bcrypt
 import pandas as pd
 from faker import Faker
-from sqlalchemy import delete, insert
+from sqlalchemy import delete, insert, update
 
 from app import models as m
 from app.database import Base, engine  # app.config also loads .env
@@ -74,6 +74,8 @@ def build_enrolments(info, users, courses):
                             "date_unregistration": "unregistration_day"})
     for col in ["registration_day", "unregistration_day"]:
         df[col] = df[col].astype("Int64")
+    mentors = users.loc[users["role"] == "mentor", "user_id"].tolist()
+    df["mentor_id"] = [mentors[i % len(mentors)] for i in range(len(df))]
     df.insert(0, "enrolment_id", range(1, len(df) + 1))
     return df
 
@@ -139,6 +141,7 @@ def build_leads(users):
     converted = df.index[df["converted"] == 1][:len(students)]
     df["converted_user_id"] = pd.Series(
         random.sample(students, len(converted)), index=converted, dtype="Int64")
+    df["status"] = df["converted"].map({1: "converted", 0: "new"})
     df.insert(0, "lead_id", range(1, len(df) + 1))
     return df
 
@@ -200,7 +203,10 @@ def main():
         save(conn, m.AssessmentResult, build_results(users, assessments))
         save(conn, m.ActivitySummary, build_activity(enrolments))
         save(conn, m.Lead, pick(leads, m.Lead))
-        save(conn, m.Followup, build_followups(leads, users))
+        followups = build_followups(leads, users)
+        save(conn, m.Followup, followups)
+        conn.execute(update(m.Lead).where(m.Lead.lead_id.in_(followups["lead_id"].tolist()))
+                     .values(status="contacted"))
         save(conn, m.Feedback, build_feedback(enrolments))
     print("Done.")
 

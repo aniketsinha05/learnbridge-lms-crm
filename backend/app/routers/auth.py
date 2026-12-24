@@ -27,7 +27,7 @@ def make_user(db: Session, data: s.NewUser, role: str) -> m.User:
 @router.post("/auth/login", tags=["auth"])
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     user = db.scalar(select(m.User).where(m.User.email == form.username.lower()))
-    if not user or not verify_password(form.password, user.password_hash):
+    if not user or not user.is_active or not verify_password(form.password, user.password_hash):
         raise HTTPException(401, "Wrong email or password")
     return {"access_token": create_token(user.user_id), "token_type": "bearer",
             "role": user.role}

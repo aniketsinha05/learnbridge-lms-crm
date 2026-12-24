@@ -32,11 +32,14 @@ def add_course(data: s.CourseIn, db: Session = Depends(get_db)):
 
 @router.get("/courses/{course_id}/enrolments", response_model=list[s.EnrolmentOut],
             dependencies=[Depends(staff)], tags=["courses"])
-def course_enrolments(course_id: int, limit: int = Query(50, ge=1, le=200),
+def course_enrolments(course_id: int, user: m.User = Depends(staff),
+                      limit: int = Query(50, ge=1, le=200),
                       offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
     find(db, m.Course, course_id)
     query = (select(m.Enrolment).where(m.Enrolment.course_id == course_id)
              .order_by(m.Enrolment.enrolment_id))
+    if user.role == "mentor":
+        query = query.where(m.Enrolment.mentor_id == user.user_id)
     return db.scalars(query.limit(limit).offset(offset)).all()
 
 
@@ -56,11 +59,24 @@ def enrol(data: s.EnrolmentIn, db: Session = Depends(get_db)):
     return enrolment
 
 
-def progress_for(db: Session, user_id: int) -> list[s.Progress]:
-    rows = db.execute(
+def check_access(db: Session, user: m.User, student_id: int):
+    """404 unless this is a student the signed-in staff member may see."""
+    if find(db, m.User, student_id).role != "student" or (
+            user.role == "mentor" and not db.scalar(select(m.Enrolment.enrolment_id).where(
+                m.Enrolment.user_id == student_id,
+                m.Enrolment.mentor_id == user.user_id).limit(1))):
+        raise HTTPException(404, "Student not found")
+
+
+def progress_for(db: Session, user_id: int,
+                 mentor_id: int | None = None) -> list[s.Progress]:
+    query = (
         select(m.Enrolment, m.Course)
         .join(m.Course, m.Course.course_id == m.Enrolment.course_id)
-        .where(m.Enrolment.user_id == user_id)).all()
+        .where(m.Enrolment.user_id == user_id))
+    if mentor_id:
+        query = query.where(m.Enrolment.mentor_id == mentor_id)
+    rows = db.execute(query).all()
     result = []
     for enrolment, course in rows:
         score = db.scalar(
@@ -87,11 +103,42 @@ def my_progress(user: m.User = Depends(student_only), db: Session = Depends(get_
 
 
 @router.get("/students/{user_id}/progress", response_model=list[s.Progress],
-            dependencies=[Depends(staff)], tags=["progress"])
-def student_progress(user_id: int, db: Session = Depends(get_db)):
-    if find(db, m.User, user_id).role != "student":
-        raise HTTPException(404, "Student not found")
-    return progress_for(db, user_id)
+            tags=["progress"])
+def student_progress(user_id: int, user: m.User = Depends(staff),
+                     db: Session = Depends(get_db)):
+    check_access(db, user, user_id)
+    return progress_for(db, user_id, user.user_id if user.role == "mentor" else None)
+
+
+def scores_for(db: Session, user_id: int, mentor_id: int | None = None):
+    query = (select(m.Assessment, m.AssessmentResult, m.Course)
+             .join(m.AssessmentResult,
+                   m.AssessmentResult.assessment_id == m.Assessment.assessment_id)
+             .join(m.Course, m.Course.course_id == m.Assessment.course_id)
+             .where(m.AssessmentResult.user_id == user_id)
+             .order_by(m.Course.course_id, m.Assessment.due_day))
+    if mentor_id:
+        query = query.join(m.Enrolment, (m.Enrolment.course_id == m.Course.course_id)
+                           & (m.Enrolment.user_id == user_id)
+                           ).where(m.Enrolment.mentor_id == mentor_id)
+    return [s.Score(assessment_id=a.assessment_id,
+                    course=f"{c.code_module} {c.code_presentation}",
+                    assessment_type=a.assessment_type, weight=a.weight,
+                    submitted_day=r.submitted_day, score=r.score)
+            for a, r, c in db.execute(query)]
+
+
+@router.get("/me/scores", response_model=list[s.Score], tags=["progress"])
+def my_scores(user: m.User = Depends(student_only), db: Session = Depends(get_db)):
+    return scores_for(db, user.user_id)
+
+
+@router.get("/students/{user_id}/scores", response_model=list[s.Score],
+            tags=["progress"])
+def student_scores(user_id: int, user: m.User = Depends(staff),
+                   db: Session = Depends(get_db)):
+    check_access(db, user, user_id)
+    return scores_for(db, user_id, user.user_id if user.role == "mentor" else None)
 
 
 @router.post("/feedback", response_model=s.FeedbackOut, status_code=201,
@@ -108,9 +155,11 @@ def add_feedback(data: s.FeedbackIn, user: m.User = Depends(student_only),
     return feedback
 
 
-@router.get("/feedback", response_model=list[s.FeedbackOut],
-            dependencies=[Depends(staff)], tags=["feedback"])
-def list_feedback(limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
+@router.get("/feedback", response_model=list[s.FeedbackOut], tags=["feedback"])
+def list_feedback(user: m.User = Depends(staff), limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
                   db: Session = Depends(get_db)):
     query = select(m.Feedback).order_by(m.Feedback.feedback_id.desc())
+    if user.role == "mentor":
+        query = query.join(m.Enrolment, m.Enrolment.enrolment_id == m.Feedback.enrolment_id
+                           ).where(m.Enrolment.mentor_id == user.user_id)
     return db.scalars(query.limit(limit).offset(offset)).all()

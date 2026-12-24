@@ -8,6 +8,7 @@ pydantic[email]
 sqlalchemy
 pymysql
 cryptography
+alembic
 
 # Auth and config
 pyjwt

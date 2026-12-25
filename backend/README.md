@@ -64,6 +64,6 @@ alembic revision --autogenerate -m "what changed" # after editing models.py
 python -m etl.load                                # WARNING: empties all tables, then reloads
 ```
 
-New packages go in the root `requirements.txt`. There are no pytest tests yet.
+New packages go in the root `requirements.txt`. Run the tests with `pytest`.
 
 Demo logins: `admin@example.com`, `mentor1@example.com` to `mentor10@example.com`, `student<oulad id>@example.com`. All use `DEMO_PASSWORD`.

@@ -106,6 +106,8 @@ class Score(Out):
 
 
 class EnrolmentOut(Out):
+    student_name: Optional[str] = None
+    mentor_name: Optional[str] = None
     mentor_id: Optional[int]
     enrolment_id: int
     user_id: int

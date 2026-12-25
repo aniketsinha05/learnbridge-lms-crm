@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app import models as m, schemas as s
 from app.database import get_db
@@ -36,11 +36,17 @@ def course_enrolments(course_id: int, user: m.User = Depends(staff),
                       limit: int = Query(50, ge=1, le=200),
                       offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
     find(db, m.Course, course_id)
-    query = (select(m.Enrolment).where(m.Enrolment.course_id == course_id)
+    mentor = aliased(m.User)
+    query = (select(m.Enrolment, m.User.full_name, mentor.full_name)
+             .join(m.User, m.User.user_id == m.Enrolment.user_id)
+             .outerjoin(mentor, mentor.user_id == m.Enrolment.mentor_id)
+             .where(m.Enrolment.course_id == course_id)
              .order_by(m.Enrolment.enrolment_id))
     if user.role == "mentor":
         query = query.where(m.Enrolment.mentor_id == user.user_id)
-    return db.scalars(query.limit(limit).offset(offset)).all()
+    return [s.EnrolmentOut.model_validate(e).model_copy(
+                update={"student_name": student, "mentor_name": name})
+            for e, student, name in db.execute(query.limit(limit).offset(offset))]
 
 
 @router.post("/enrolments", response_model=s.EnrolmentOut, status_code=201,

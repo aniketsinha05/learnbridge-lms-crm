@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import type { SyntheticEvent } from 'react'
+import { BookOpen, Eye, EyeOff, GraduationCap, MessageSquare, TrendingUp } from 'lucide-react'
 import { login } from '../api'
 import type { Role } from '../api'
 import './login.css'
 
 const FEATURES = [
-  ['📈', 'Track Leads & Enrolments', 'Manage your prospects and students efficiently.'],
-  ['📖', 'Monitor Progress', 'Track learning outcomes and performance.'],
-  ['★', 'Gather Feedback', 'Build a better learning experience.'],
+  { Icon: TrendingUp, title: 'Track leads and enrolments', text: 'Manage prospects and students in one place.' },
+  { Icon: BookOpen, title: 'Monitor progress', text: 'Follow learning outcomes and performance.' },
+  { Icon: MessageSquare, title: 'Gather feedback', text: 'Build a better learning experience.' },
 ]
-const Brand = () => <>Learn<span>Bridge</span></>
 
 export default function Login({ onLogin }: { onLogin: (r: Role) => void }) {
   const [error, setError] = useState('')
@@ -31,33 +31,25 @@ export default function Login({ onLogin }: { onLogin: (r: Role) => void }) {
 
   return (
     <div className="signin">
-      <section className="hero">
-        <h1><Brand /></h1>
-        <h2>Learn. Grow. <b>Achieve.</b><br /><span>Together.</span></h2>
-        <p>A complete learning and student management platform for a smarter, more connected education journey.</p>
-        <ul>
-          {FEATURES.map(([icon, title, text]) => (
-            <li key={title}><i aria-hidden="true">{icon}</i><div><b>{title}</b><small>{text}</small></div></li>
-          ))}
-        </ul>
+      <section className="intro">
+        <div className="brand"><GraduationCap />LearnBridge</div>
+        <h2>One place for admissions and learning</h2>
+        <ul>{FEATURES.map(({ Icon, title, text }) => <li key={title}><Icon /><div><b>{title}</b>{text}</div></li>)}</ul>
       </section>
       <main className="panel">
         <form onSubmit={submit}>
-          <div className="logo">🎓<h3><Brand /></h3></div>
-          <h2>Welcome Back!</h2>
-          <p className="muted">Sign in to continue to your dashboard</p>
-          <label className="field">👤
-            <input name="email" type="email" placeholder="Email" autoComplete="username" required />
-          </label>
-          <div className="field">🔒
-            <input name="password" type={show ? 'text' : 'password'} placeholder="Password"
-              aria-label="Password" autoComplete="current-password" required />
-            <button type="button" onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
-          </div>
-          <button className="primary submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign In →'}</button>
+          <div className="head"><h1>Sign in</h1><p>Continue to your LearnBridge dashboard</p></div>
           <p className="error" role="alert">{error}</p>
-          <p className="muted">🛡 Secure &amp; Trusted</p>
-          <p className="tag"><b>🎓 LearnBridge</b> | Education. Simplified.</p>
+          <div className="form">
+            <label>Email<input name="email" type="email" autoComplete="username" required /></label>
+            <label htmlFor="password">Password</label>
+            <div className="password">
+              <input id="password" name="password" type={show ? 'text' : 'password'} autoComplete="current-password" required />
+              <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>
+                {show ? <EyeOff size={16} /> : <Eye size={16} />}</button>
+            </div>
+            <button type="submit" className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          </div>
         </form>
       </main>
     </div>

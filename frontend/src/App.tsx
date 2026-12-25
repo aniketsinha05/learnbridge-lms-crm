@@ -8,12 +8,17 @@ import Leads from './pages/Leads'
 import Login from './pages/Login'
 import MyCourses from './pages/MyCourses'
 import Reports from './Reports'
-import { Courses, FeedbackList, Followups, Students, Users } from './pages/lists'
+import { FeedbackList } from './pages/lists'
+import Courses from './pages/Courses'
+import Followups from './pages/Followups'
+import MyScores from './pages/MyScores'
+import Students from './pages/Students'
+import Users from './pages/Users'
 
 const NAV: Record<Role, [string, string[]][]> = {
   admin: [['', ['Dashboard']], ['CRM', ['Leads', 'Follow-ups']], ['LMS', ['Courses', 'Students', 'Feedback']], ['Admin', ['Users', 'Reports']]],
   mentor: [['', ['Dashboard']], ['CRM', ['Leads', 'Follow-ups']], ['LMS', ['Courses', 'Students', 'Feedback']], ['Insights', ['Reports']]],
-  student: [['LMS', ['My courses']]],
+  student: [['LMS', ['My courses', 'My scores']]],
 }
 
 function Shell({ role, logout }: { role: Role; logout: () => void }) {
@@ -28,7 +33,7 @@ function Shell({ role, logout }: { role: Role; logout: () => void }) {
   const page = allowed.find(p => `#${p.replace(' ', '-')}` === hash) ?? allowed[0]
   const views: Record<string, ReactNode> = {
     Dashboard: <Dashboard name={name} />, Leads: <Leads admin={role === 'admin'} />, 'Follow-ups': <Followups />,
-    Courses: <Courses />, Students: <Students />, Feedback: <FeedbackList />, Users: <Users />,
+    Courses: <Courses admin={role === 'admin'} />, 'My scores': <MyScores />, Students: <Students />, Feedback: <FeedbackList />, Users: <Users />,
     Reports: <Reports role={role} />, 'My courses': <MyCourses />,
   }
   return <Layout nav={NAV[role]} page={page} name={name} role={role} logout={logout}>{views[page]}</Layout>

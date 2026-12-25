@@ -5,7 +5,7 @@ import { Person } from './ui'
 
 const ICONS: Record<string, typeof Users> = {
   Dashboard: LayoutDashboard, Leads: Target, 'Follow-ups': CalendarCheck, Courses: BookOpen, Students: GraduationCap,
-  Feedback: MessageSquare, Users: ShieldCheck, Reports: FileSpreadsheet, 'My courses': BookOpen,
+  Feedback: MessageSquare, Users: ShieldCheck, Reports: FileSpreadsheet, 'My courses': BookOpen, 'My scores': BookOpen,
 }
 
 type Props = { nav: [string, string[]][]; page: string; name: string; role: Role; logout: () => void; children: ReactNode }

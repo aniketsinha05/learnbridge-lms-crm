@@ -1,32 +1,12 @@
 import { useEffect, useState } from 'react'
-import type { SyntheticEvent } from 'react'
-import { login } from './api'
 import type { Role } from './api'
 import { useFetch } from './hooks'
 import Dashboard from './pages/Dashboard'
 import Leads from './pages/Leads'
+import Login from './pages/Login'
 import MyCourses from './pages/MyCourses'
 import Reports from './Reports'
 import { Courses, FeedbackList, Followups, Students, Users } from './pages/lists'
-
-function Login({ onLogin }: { onLogin: (r: Role) => void }) {
-  const [error, setError] = useState('')
-  async function submit(e: SyntheticEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const d = new FormData(e.currentTarget)
-    try { onLogin(await login(String(d.get('email')), String(d.get('password')))) }
-    catch (err) { setError((err as Error).message) }
-  }
-  return (
-    <form className="card login" onSubmit={submit}>
-      <h1>🎓 LearnBridge</h1>
-      <input name="email" type="email" placeholder="Email" required />
-      <input name="password" type="password" placeholder="Password" required />
-      <button className="primary">Log in</button>
-      <p className="error" role="alert">{error}</p>
-    </form>
-  )
-}
 
 const NAV: Record<Role, [string, string[]][]> = {
   admin: [['', ['Dashboard']], ['CRM', ['Leads', 'Follow-ups']], ['LMS', ['Courses', 'Students', 'Feedback']], ['Admin', ['Users', 'Reports']]],

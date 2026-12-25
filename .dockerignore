@@ -1,0 +1,8 @@
+# Used by backend/Dockerfile: send only what the API needs
+*
+!requirements.txt
+!backend
+**/__pycache__
+**/.pytest_cache
+**/.env*
+backend/tests

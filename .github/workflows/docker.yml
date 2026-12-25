@@ -1,0 +1,35 @@
+name: Build and push images
+
+on:
+  push:
+    branches: [main]
+    paths: [backend/**, frontend/**, requirements.txt, .dockerignore, .github/workflows/docker.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    env:
+      API_IMAGE: ghcr.io/${{ github.repository_owner }}/learnbridge-api
+      WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/learnbridge-web
+      # Set VITE_API_URL under Settings > Secrets and variables > Actions > Variables
+      VITE_API_URL: ${{ vars.VITE_API_URL || 'http://localhost:8000' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build images
+        run: |
+          docker build -f backend/Dockerfile -t "$API_IMAGE:latest" -t "$API_IMAGE:${{ github.sha }}" .
+          docker build --build-arg VITE_API_URL -t "$WEB_IMAGE:latest" -t "$WEB_IMAGE:${{ github.sha }}" frontend
+
+      - name: Push images
+        run: |
+          docker push --all-tags "$API_IMAGE"
+          docker push --all-tags "$WEB_IMAGE"
